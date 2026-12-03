@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Health Dashboard — สรุปสุขภาพ 7 วันล่าสุด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --emerald: #10b981;
+      --emerald-bg: #ecfdf5;
+      --blue: #0ea5e9;
+      --blue-bg: #f0f9ff;
+      --indigo: #6366f1;
+      --indigo-bg: #eef2ff;
+      --amber: #f59e0b;
+      --amber-bg: #fffbeb;
+      --rose: #f43f5e;
+      --rose-bg: #fff1f2;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      background: var(--surface);
+      padding: 20px 24px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .header-title h1 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .header-title p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .profile-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .kpi-card.emerald::before { background: var(--emerald); }
+    .kpi-card.blue::before { background: var(--blue); }
+    .kpi-card.indigo::before { background: var(--indigo); }
+    .kpi-card.amber::before { background: var(--amber); }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 6px 0 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    .status-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .status-ok { background: var(--emerald-bg); color: #047857; }
+    .status-warn { background: var(--amber-bg); color: #b45309; }
+
+    /* Section Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card-header h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .card-header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn-toggle {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-toggle.active {
+      background: var(--surface);
+      color: var(--text-main);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Charts Layout */
+    .charts-split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fcfcfd;
+    }
+
+    .chart-box h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .chart-legend-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+
+    .canvas-wrap.tall {
+      height: 320px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Table */
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .tag-run { background: var(--emerald-bg); color: #047857; }
+    .tag-cycle { background: var(--blue-bg); color: #0369a1; }
+    .tag-rest { background: #f1f5f9; color: #475569; }
+
+    .text-muted-italic {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    /* Insights */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .insight-item {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .insight-item.good {
+      background: var(--emerald-bg);
+      border-color: #a7f3d0;
+    }
+
+    .insight-item.improve {
+      background: var(--amber-bg);
+      border-color: #fde68a;
+    }
+
+    .insight-item h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .insight-item.good h3 { color: #065f46; }
+    .insight-item.improve h3 { color: #92400e; }
+
+    .insight-item p {
+      font-size: 0.85rem;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <h1>แดชบอร์ดติดตามสุขภาพ 7 วันล่าสุด</h1>
+        <p>ข้อมูลระหว่างวันที่ 7 – 13 กันยายน (เทียบเกณฑ์มาตรฐานส่วนบุคคล)</p>
+      </div>
+      <div class="profile-badges">
+        <span class="badge">น้ำหนักตัว: <strong>85 กก.</strong></span>
+        <span class="badge">เป้าหมายออกกำลังกาย: <strong>5 วัน/สัปดาห์</strong></span>
+        <span class="badge">เกณฑ์น้ำแนะนำ: <strong>2.8 ลิตร/วัน</strong></span>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card emerald">
+        <div class="kpi-label">จำนวนวันออกกำลังกาย</div>
+        <div class="kpi-value">6 / 7 วัน</div>
+        <div class="kpi-sub">
+          <span>เป้าหมาย 5 วัน/สัปดาห์</span>
+          <span class="status-pill status-ok">เกินเป้าหมาย</span>
+        </div>
+      </div>
+
+      <div class="kpi-card blue">
+        <div class="kpi-label">เวลาออกกำลังกายรวม</div>
+        <div class="kpi-value">225 นาที</div>
+        <div class="kpi-sub">
+          <span>3 ชม. 45 นาที (เกณฑ์ 150 นาที)</span>
+          <span class="status-pill status-ok">ดีเยี่ยม</span>
+        </div>
+      </div>
+
+      <div class="kpi-card indigo">
+        <div class="kpi-label">ชั่วโมงนอนเฉลี่ย</div>
+        <div class="kpi-value">7.0 ชม.</div>
+        <div class="kpi-sub">
+          <span>เกณฑ์มาตรฐาน 7–9 ชม./คืน</span>
+          <span class="status-pill status-ok">ตามเกณฑ์</span>
+        </div>
+      </div>
+
+      <div class="kpi-card amber">
+        <div class="kpi-label">ปริมาณน้ำดื่มเฉลี่ย</div>
+        <div class="kpi-value">1.65 ลิตร</div>
+        <div class="kpi-sub">
+          <span>จาก 6 วันที่บันทึก (เกณฑ์ 2.8 ลิตร)</span>
+          <span class="status-pill status-warn">ควรเพิ่มน้ำ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>แนวโน้มชั่วโมงนอนและปริมาณน้ำดื่ม 7 วัน</h2>
+          <p>เส้นประแสดงเกณฑ์มาตรฐานแนะนำ (นอน 7.0 ชม. / ดื่มน้ำ 2.8 ลิตร สำหรับน้ำหนัก 85 กก.)</p>
+        </div>
+        <div class="btn-group" role="group" aria-label="สลับมุมมองกราฟ">
+          <button type="button" class="btn-toggle active" id="btnSplitView">แยก 2 กราฟ</button>
+          <button type="button" class="btn-toggle" id="btnCombinedView">รวมกราฟ 2 แกน</button>
+        </div>
+      </div>
+
+      <!-- Split Charts (Default) -->
+      <div id="splitChartsContainer" class="charts-split">
+        <div class="chart-box">
+          <h3>ชั่วโมงการนอนหลับ (ชม.)</h3>
+          <div class="chart-legend-note">เส้นประสีเขียว = เกณฑ์ขั้นต่ำ 7.0 ชม./คืน</div>
+          <div class="canvas-wrap">
+            <canvas id="sleepChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-box">
+          <h3>ปริมาณการดื่มน้ำ (ลิตร)</h3>
+          <div class="chart-legend-note">เส้นประสีส้ม = เกณฑ์แนะนำ 2.8 ลิตร/วัน (วันที่ 12 ก.ย. ไม่ได้บันทึก)</div>
+          <div class="canvas-wrap">
+            <canvas id="waterChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combined Dual-Axis Chart -->
+      <div id="combinedChartContainer" class="chart-box hidden">
+        <h3>เปรียบเทียบชั่วโมงนอน (ซ้าย) และปริมาณน้ำดื่ม (ขวา)</h3>
+        <div class="chart-legend-note">วันที่ 12 ก.ย. ไม่ได้บันทึกปริมาณน้ำดื่ม</div>
+        <div class="canvas-wrap tall">
+          <canvas id="combinedChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Activity Table -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>รายการกิจกรรมรายวัน</h2>
+          <p>เลือกตัวกรองด้านขวาเพื่อดูเฉพาะประเภทกิจกรรม</p>
+        </div>
+        <div class="btn-group" id="filterGroup">
+          <button type="button" class="btn-toggle active" data-filter="all">ทั้งหมด (7)</button>
+          <button type="button" class="btn-toggle" data-filter="run">วิ่ง (3)</button>
+          <button type="button" class="btn-toggle" data-filter="cycle">ปั่นจักรยาน (3)</button>
+          <button type="button" class="btn-toggle" data-filter="rest">วันพัก (1)</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>วันที่</th>
+              <th>กิจกรรม</th>
+              <th>ระยะเวลา</th>
+              <th>ชั่วโมงนอน</th>
+              <th>ปริมาณน้ำ</th>
+              <th>ประเมินประจำวัน</th>
+            </tr>
+          </thead>
+          <tbody id="activityTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Quick Insights -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>สรุปข้อสังเกตสุขภาพ (Quick Insights)</h2>
+          <p>วิเคราะห์จุดเด่นและสิ่งที่ควรปรับปรุงจากข้อมูล 7 วัน</p>
+        </div>
+      </div>
+      <div class="insights-grid">
+        <div class="insight-item good">
+          <h3>จุดแข็ง: วินัยการออกกำลังกายยอดเยี่ยม</h3>
+          <p>ออกกำลังกายรวม 6 วัน (225 นาที) สูงกว่าเป้าหมาย 5 วัน/สัปดาห์ และสลับระหว่างวิ่งกับปั่นจักรยานช่วยลดแรงกระแทกสะสมได้ดี</p>
+        </div>
+        <div class="insight-item improve">
+          <h3>ควรปรับปรุง: ปริมาณน้ำดื่มยังไม่ถึงเกณฑ์</h3>
+          <p>น้ำหนักตัว 85 กก. ควรดื่มน้ำราว 2.8 ลิตร/วัน แต่ค่าเฉลี่ยอยู่ที่ 1.65 ลิตร (ขาดไป ~1.15 ลิตร/วัน) โดยเฉพาะวันที่ปั่นจักรยาน 45 นาทีที่ดื่มเพียง 1.5 ลิตร</p>
+        </div>
+        <div class="insight-item improve">
+          <h3>ข้อแนะนำเพิ่มเติม: ความสม่ำเสมอของการนอน</h3>
+          <p>ค่าเฉลี่ยอยู่ที่ 7.0 ชม. พอดี แต่ในวันที่ปั่นจักรยาน (8, 10, 13 ก.ย.) นอนเพียง 6.5 ชม. ควรขยับเวลานอนให้ครบ 7–8 ชม. ทุกคืนเพื่อการฟื้นฟูกล้ามเนื้อ</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const healthData = [
+      { date: '7 ก.ย. (จันทร์)', type: 'run', activity: 'วิ่ง', duration: 30, sleep: 7.2, water: 1.8 },
+      { date: '8 ก.ย. (อังคาร)', type: 'cycle', activity: 'ปั่นจักรยาน', duration: 45, sleep: 6.5, water: 1.5 },
+      { date: '9 ก.ย. (จันทร์)', type: 'run', activity: 'วิ่ง', duration: 30, sleep: 7.2, water: 1.8 },
+      { date: '10 ก.ย. (อังคาร)', type: 'cycle', activity: 'ปั่นจักรยาน', duration: 45, sleep: 6.5, water: 1.5 },
+      { date: '11 ก.ย. (จันทร์)', type: 'run', activity: 'วิ่ง', duration: 30, sleep: 7.2, water: 1.8 },
+      { date: '12 ก.ย. (วันพัก)', type: 'rest', activity: 'ไม่ออกกำลังกาย', duration: 0, sleep: 8.0, water: null },
+      { date: '13 ก.ย. (อังคาร)', type: 'cycle', activity: 'ปั่นจักรยาน', duration: 45, sleep: 6.5, water: 1.5 }
+    ];
+
+    const labels = healthData.map(d => d.date.split(' ')[0] + ' ' + d.date.split(' ')[1]);
+    const sleepValues = healthData.map(d => d.sleep);
+    const waterValues = healthData.map(d => d.water);
+
+    // Custom plugin for horizontal dashed benchmark lines
+    const thresholdLinePlugin = {
+      id: 'thresholdLine',
+      afterDatasetsDraw(chart, args, options) {
+        if (!options || !options.lines) return;
+        const { ctx, chartArea: { left, right }, scales } = chart;
+        options.lines.forEach(line => {
+          const yScale = scales[line.scaleId || 'y'];
+          if (!yScale) return;
+          const yPos = yScale.getPixelForValue(line.value);
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = line.color;
+          ctx.moveTo(left, yPos);
+          ctx.lineTo(right, yPos);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+    };
+
+    Chart.register(thresholdLinePlugin);
+    Chart.defaults.font.family = "'Prompt', sans-serif";
+    Chart.defaults.color = '#64748b';
+
+    // 1. Sleep Chart
+    new Chart(document.getElementById('sleepChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'ชั่วโมงนอน',
+          data: sleepValues,
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99, 102, 241, 0.12)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointBackgroundColor: '#6366f1',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          thresholdLine: {
+            lines: [{ value: 7.0, color: '#10b981', scaleId: 'y' }]
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => ` นอนหลับ: ${ctx.parsed.y} ชม.`
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 5,
+            max: 9,
+            ticks: { callback: val => val + ' ชม.' },
+            grid: { color: '#f1f5f9' }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // 2. Water Chart
+    new Chart(document.getElementById('waterChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'ปริมาณน้ำดื่ม',
+          data: waterValues,
+          backgroundColor: waterValues.map(v => v === null ? '#e2e8f0' : '#0ea5e9'),
+          borderRadius: 8,
+          maxBarThickness: 36
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          thresholdLine: {
+            lines: [{ value: 2.8, color: '#f59e0b', scaleId: 'y' }]
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const raw = healthData[ctx.dataIndex].water;
+                return raw === null ? ' ปริมาณน้ำ: ไม่ได้บันทึก' : ` ปริมาณน้ำ: ${raw} ลิตร`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 3.2,
+            ticks: { callback: val => val + ' ลิตร' },
+            grid: { color: '#f1f5f9' }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // 3. Combined Dual-Axis Chart
+    new Chart(document.getElementById('combinedChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'ชั่วโมงนอน (ชม.)',
+            data: sleepValues,
+            borderColor: '#6366f1',
+            backgroundColor: '#6366f1',
+            borderWidth: 2.5,
+            pointRadius: 5,
+            tension: 0.3,
+            yAxisID: 'ySleep'
+          },
+          {
+            label: 'ปริมาณน้ำ (ลิตร)',
+            data: waterValues,
+            borderColor: '#0ea5e9',
+            backgroundColor: '#0ea5e9',
+            borderWidth: 2.5,
+            pointRadius: 5,
+            spanGaps: true,
+            borderDash: [4, 2],
+            tension: 0.3,
+            yAxisID: 'yWater'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                if (ctx.datasetIndex === 1 && healthData[ctx.dataIndex].water === null) {
+                  return ' ปริมาณน้ำ: ไม่ได้บันทึก';
+                }
+                const unit = ctx.datasetIndex === 0 ? ' ชม.' : ' ลิตร';
+                return ` ${ctx.dataset.label}: ${ctx.parsed.y}${unit}`;
+              }
+            }
+          }
+        },
+        scales: {
+          ySleep: {
+            type: 'linear',
+            position: 'left',
+            min: 5,
+            max: 9,
+            ticks: { callback: val => val + ' ชม.' },
+            grid: { color: '#f1f5f9' }
+          },
+          yWater: {
+            type: 'linear',
+            position: 'right',
+            min: 0,
+            max: 3.2,
+            ticks: { callback: val => val + ' ลิตร' },
+            grid: { drawOnChartArea: false }
+          },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // Toggle Chart View
+    const btnSplit = document.getElementById('btnSplitView');
+    const btnCombined = document.getElementById('btnCombinedView');
+    const splitBox = document.getElementById('splitChartsContainer');
+    const combinedBox = document.getElementById('combinedChartContainer');
+
+    btnSplit.addEventListener('click', () => {
+      btnSplit.classList.add('active');
+      btnCombined.classList.remove('active');
+      splitBox.classList.remove('hidden');
+      combinedBox.classList.add('hidden');
+    });
+
+    btnCombined.addEventListener('click', () => {
+      btnCombined.classList.add('active');
+      btnSplit.classList.remove('active');
+      combinedBox.classList.remove('hidden');
+      splitBox.classList.add('hidden');
+    });
+
+    // Render Activity Table
+    const tableBody = document.getElementById('activityTableBody');
+    function renderTable(filter = 'all') {
+      const rows = healthData.filter(item => filter === 'all' || item.type === filter);
+      tableBody.innerHTML = rows.map(item => {
+        let tagClass = 'tag-rest';
+        if (item.type === 'run') tagClass = 'tag-run';
+        if (item.type === 'cycle') tagClass = 'tag-cycle';
+
+        const durationText = item.duration > 0 ? `${item.duration} นาที` : '—';
+        const waterText = item.water !== null
+          ? `${item.water.toFixed(1)} ลิตร`
+          : `<span class="text-muted-italic">ไม่ได้บันทึก</span>`;
+
+        const note = item.type === 'rest'
+          ? 'พักฟื้นร่างกาย นอนครบ 8 ชม.'
+          : (item.sleep >= 7 ? 'ออกกำลังกาย + นอนตามเกณฑ์' : 'ออกกำลังกายดี แต่ควรเพิ่มชั่วโมงนอน');
+
+        return `
+          <tr>
+            <td><strong>${item.date}</strong></td>
+            <td><span class="tag ${tagClass}">${item.activity}</span></td>
+            <td>${durationText}</td>
+            <td>${item.sleep.toFixed(1)} ชม.</td>
+            <td>${waterText}</td>
+            <td>${note}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    renderTable('all');
+
+    // Filter Buttons
+    document.querySelectorAll('#filterGroup .btn-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#filterGroup .btn-toggle').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTable(btn.dataset.filter);
+      });
+    });
+  </script>
+</body>
+</html>
